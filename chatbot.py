@@ -1,22 +1,40 @@
 import os
 import json
 import tweepy
+from dotenv import load_dotenv
 from openai import OpenAI
 
+load_dotenv()
+
 def get_x_client():
+    api_key = os.getenv("X_API_KEY")
+    api_secret = os.getenv("X_API_SECRET")
     token_file = 'x_token.json'
-    if os.path.exists(token_file):
-        try:
-            with open(token_file, 'r') as f:
-                token_data = json.load(f)
-                # In Tweepy for OAuth 2.0 User Context, the access_token is passed as the bearer_token parameter
-                return tweepy.Client(bearer_token=token_data['access_token'])
-        except Exception as e:
-            print(f"Error loading {token_file}: {e}")
-    else:
+
+    if not api_key or not api_secret:
+        print("Error: X_API_KEY and X_API_SECRET must be set to initialize X posting.")
+        return None
+
+    if not os.path.exists(token_file):
         print("Note: x_token.json not found. X posting features will be disabled. Run setup_x_auth.py first.")
-    
-    return None
+        return None
+
+    try:
+        with open(token_file, 'r') as f:
+            token_data = json.load(f)
+
+        if 'access_token' not in token_data:
+            print("Error: x_token.json does not contain an access_token. Re-run setup_x_auth.py.")
+            return None
+
+        return tweepy.Client(
+            consumer_key=api_key,
+            consumer_secret=api_secret,
+            access_token=token_data['access_token'],
+        )
+    except Exception as e:
+        print(f"Error loading {token_file}: {e}")
+        return None
 
 def main():
     # X API Credentials
@@ -56,7 +74,7 @@ def main():
                 if x_client:
                     try:
                         print(f"Attempting to post: '{tweet_content}'...")
-                        response = x_client.create_tweet(text=tweet_content, user_auth=False)
+                        response = x_client.create_tweet(text=tweet_content)
                         print(f"✅ Post successful! Tweet ID: {response.data['id']}\n")
                     except Exception as e:
                         print(f"❌ Failed to post to X: {e}\n")

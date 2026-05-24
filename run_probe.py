@@ -1,4 +1,9 @@
-import requests, os, json
+import os
+import json
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 api_key = os.getenv("XAI_API_KEY", "YOUR_XAI_API_KEY")
 url = 'https://api.x.ai/v1/responses'
